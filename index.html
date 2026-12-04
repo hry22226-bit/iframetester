@@ -26,7 +26,7 @@
       display: block;
     }
 
-    /* 右上に浮かせるチャットボタンの配置設定（初期状態は非表示） */
+    /* 右上に浮かせるtstボタンの配置設定（初期状態は非表示） */
     .shortcut-container {
       position: absolute;
       top: 10px;
@@ -35,7 +35,7 @@
       display: none;
     }
 
-    /* チャットボタンのデザイン設定 */
+    /* tstボタンのデザイン設定 */
     .btn-chat {
       background-color: #4f46e5;
       color: white;
@@ -49,12 +49,11 @@
       transition: background-color 0.2s, transform 0.1s;
     }
 
-    /* チャットボタンにマウスを乗せた時の色変化 */
+    /* tstボタンにマウスを乗せた時の色変化 */
     .btn-chat:hover {
       background-color: #4338ca;
     }
 
-    /* チャットボタンを押した時の縮小アニメーション */
     .btn-chat:active {
       transform: scale(0.95);
     }
@@ -100,14 +99,12 @@
 </head>
 
 <body>
-  <!-- チャットボタン（特定の条件を満たした時だけJSで表示される） -->
   <div id="shortcut-container" class="shortcut-container">
     <button id="btn-open-chat" class="btn-chat">
-      💬 チャットを開く
+      tst
     </button>
   </div>
 
-  <!-- 入力されたURLやチャット画面を実際に表示する枠 -->
   <iframe id="tester-iframe"></iframe>
 
   <script>
@@ -160,7 +157,7 @@
       // 基本設定（固定URL）
       // ========================================
       const PROXY_BASE = "https://renderproxy-production.up.railway.app/"; // プロキシサーバーのURL
-      const CHAT_URL = "https://hry-chat.onrender.com";     // チャットシステムのURL
+      const CHAT_URL = "https://hry-chat.onrender.com";
 
       // ========================================
       // URLのクエリパラメータ（?以降の情報）を取得
@@ -172,7 +169,7 @@
       const useProxy = params.has("proxy");
 
       let targetUrl;          // 最終的に開く元のURLを入れる変数
-      let isChatOpen = false; // 現在チャット画面を開いているかどうかの状態フラグ
+      let isChatOpen = false;
 
       // ========================================
       // 表示するURLの決定
@@ -243,18 +240,13 @@
         // プロキシサーバーのURLの後ろにくっつける
         finalUrl = PROXY_BASE + encodedUrl;
       }
-
-      // ========================================
-      // チャットボタンの表示・非表示を制御する関数
-      // ========================================
+  
       function updateChatButton() {
-        // すでにチャット画面を開いているならボタンは隠す
         if (isChatOpen) {
           container.style.display = "none";
           return;
         }
 
-        // 開いているURLに "example.com" が含まれている場合だけ、右上にチャットボタンを表示する（隠しコマンド的機能）
         if (targetUrl.includes("example.com")) {
           container.style.display = "block";
         } else {
@@ -266,17 +258,13 @@
       // イベント設定：iframeの読み込みが完了した時
       // ========================================
       iframe.addEventListener("load", () => {
-        // ページが読み込まれたタイミングでチャットボタンを表示するか判定する
         updateChatButton();
       });
 
-      // ========================================
-      // イベント設定：チャットボタンがクリックされた時
-      // ========================================
       chatBtn.addEventListener("click", () => {
-        isChatOpen = true;                // チャットを開いた状態に更新
-        container.style.display = "none"; // ボタン自体を非表示にする
-        iframe.src = CHAT_URL;            // iframeの中身をチャットシステムに切り替える
+        isChatOpen = true;
+        container.style.display = "none";
+        iframe.src = CHAT_URL;
       });
 
       // ========================================
