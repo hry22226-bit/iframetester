@@ -4,7 +4,7 @@
   <!-- 文字コードや画面サイズ（レスポンシブ）の設定 -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>404 Not Found</title>
+  <title>学習用資料閲覧システム</title>
 
   <style>
     /* 画面全体の余白をなくし、スクロールバーを隠して背景色を設定 */
@@ -183,7 +183,7 @@
 
         // "?url=" とだけ書かれて中身が空だった場合はデフォルトのURLにする
         if (queryUrl === "") {
-          queryUrl = "https://iframetester.knj48.deno.net";
+          queryUrl = "https://example.com";
         }
 
         targetUrl = queryUrl;
@@ -195,7 +195,7 @@
 
         // キャンセルされた、または何も入力されなかった場合は "example.com" にする
         if (inputUrl === null || inputUrl.trim() === "") {
-          inputUrl = "iframetester.knj48.deno.net";
+          inputUrl = "example.com";
         } else {
           inputUrl = inputUrl.trim(); // 前後の空白を削除
         }
