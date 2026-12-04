@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: hry0226-ifranetester
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .

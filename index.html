@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <!-- 文字コードや画面サイズ（レスポンシブ）の設定 -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>エラー</title>
+
+  <style>
+    /* 画面全体の余白をなくし、スクロールバーを隠して背景色を設定 */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #f3f4f6;
+      font-family: sans-serif;
+    }
+
+    /* 外部サイトを表示するiframeを画面いっぱいに広げる */
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    /* 右上に浮かせるチャットボタンの配置設定（初期状態は非表示） */
+    .shortcut-container {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 9999; /* 他の要素より手前に表示 */
+      display: none;
+    }
+
+    /* チャットボタンのデザイン設定 */
+    .btn-chat {
+      background-color: #4f46e5;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    /* チャットボタンにマウスを乗せた時の色変化 */
+    .btn-chat:hover {
+      background-color: #4338ca;
+    }
+
+    /* チャットボタンを押した時の縮小アニメーション */
+    .btn-chat:active {
+      transform: scale(0.95);
+    }
+
+    /* iframe内で開かれた時の警告画面のレイアウト（画面中央揃え） */
+    .iframe-warning {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 100%;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .iframe-warning h1 {
+      margin: 0 0 12px;
+      font-size: 24px;
+    }
+
+    .iframe-warning p {
+      margin: 0 0 20px;
+      color: #4b5563;
+    }
+
+    /* 警告画面の「新しいタブで開く」リンクのボタン風デザイン */
+    .iframe-warning a {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 20px;
+      background-color: #4f46e5;
+      color: white;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .iframe-warning a:hover {
+      background-color: #4338ca;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- チャットボタン（特定の条件を満たした時だけJSで表示される） -->
+  <div id="shortcut-container" class="shortcut-container">
+    <button id="btn-open-chat" class="btn-chat">
+      💬 チャットを開く
+    </button>
+  </div>
+
+  <!-- 入力されたURLやチャット画面を実際に表示する枠 -->
+  <iframe id="tester-iframe"></iframe>
+
+  <script>
+    // HTMLの読み込みがすべて完了したタイミングで処理を開始する
+    window.addEventListener("DOMContentLoaded", () => {
+      
+      // ========================================
+      // 入れ子（iframe内での起動）防止チェック
+      // ========================================
+      // 現在のウィンドウ(self)と最上位のウィンドウ(top)が違う＝別のサイトのiframe内で開かれている場合
+      if (window.self !== window.top) {
+        // 画面の中身をすべて空にする
+        document.body.replaceChildren();
+
+        // 警告画面用のHTML要素をJavaScriptで動的に作成する
+        const warning = document.createElement("main");
+        warning.className = "iframe-warning";
+
+        const heading = document.createElement("h1");
+        heading.textContent = "Don't open in Iframe";
+
+        const description = document.createElement("p");
+        description.textContent =
+          "このページは新しいタブで開いてください。";
+
+        // 自分自身のURLを新しいタブ(_blank)で開くためのリンクを作成
+        const link = document.createElement("a");
+        link.href = window.location.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer"; // セキュリティ対策
+        link.textContent = "Open in new tab";
+
+        // 作成した要素を画面に追加して表示する
+        warning.append(heading, description, link);
+        document.body.appendChild(warning);
+
+        // ここで処理を強制終了し、以降の通常処理を実行させない
+        return;
+      }
+
+      // ========================================
+      // HTML要素の取得
+      // ========================================
+      // 後で操作するために、HTML内の各パーツをIDで取得して変数に入れておく
+      const iframe = document.getElementById("tester-iframe");
+      const chatBtn = document.getElementById("btn-open-chat");
+      const container = document.getElementById("shortcut-container");
+
+      // ========================================
+      // 基本設定（固定URL）
+      // ========================================
+      const PROXY_BASE = "https://renderproxy-production.up.railway.app/"; // プロキシサーバーのURL
+      const CHAT_URL = "https://hry-chat.onrender.com";     // チャットシステムのURL
+
+      // ========================================
+      // URLのクエリパラメータ（?以降の情報）を取得
+      // ========================================
+      const params = new URLSearchParams(window.location.search);
+      let queryUrl = params.get("url"); // "?url=〇〇" の値を取得
+
+      // URLに "?proxy" が含まれているかを真偽値(true/false)で判定
+      const useProxy = params.has("proxy");
+
+      let targetUrl;          // 最終的に開く元のURLを入れる変数
+      let isChatOpen = false; // 現在チャット画面を開いているかどうかの状態フラグ
+
+      // ========================================
+      // 表示するURLの決定
+      // ========================================
+      if (queryUrl !== null) {
+        // パターンA：URLパラメータに "?url=" が指定されていた場合
+        queryUrl = queryUrl.trim(); // 前後の余計な空白を削除
+
+        // "?url=" とだけ書かれて中身が空だった場合はデフォルトのURLにする
+        if (queryUrl === "") {
+          queryUrl = "https://example.com";
+        }
+
+        targetUrl = queryUrl;
+      } else {
+        // パターンB："?url=" が指定されていない場合、入力ダイアログ（ポップアップ）を出す
+        let inputUrl = prompt(
+          "テストしたいURLを入力してください（キャンセル・無入力なら example.com）："
+        );
+
+        // キャンセルされた、または何も入力されなかった場合は "example.com" にする
+        if (inputUrl === null || inputUrl.trim() === "") {
+          inputUrl = "example.com";
+        } else {
+          inputUrl = inputUrl.trim(); // 前後の空白を削除
+        }
+
+        targetUrl = inputUrl;
+      }
+
+      // ========================================
+      // URLの正規化（プロトコルの補完）
+      // ========================================
+      // "https://" でも "http://" でも始まっていない場合、先頭に "https://" を自動で補う
+      if (
+        !targetUrl.startsWith("https://") &&
+        !targetUrl.startsWith("http://")
+      ) {
+        targetUrl = "https://" + targetUrl;
+      }
+
+      // ========================================
+      // Base64変換関数（日本語などのマルチバイト文字を含むURLに対応）
+      // ========================================
+      function encodeBase64(str) {
+        // 文字列をUTF-8のバイト配列に変換
+        const bytes = new TextEncoder().encode(str);
+        let binary = "";
+
+        // バイト配列を1つずつ文字コード（バイナリ文字列）に変換して連結
+        for (const byte of bytes) {
+          binary += String.fromCharCode(byte);
+        }
+
+        // バイナリ文字列をBase64形式にエンコードして返す
+        return btoa(binary);
+      }
+
+      // ========================================
+      // プロキシ経由URLの生成
+      // ========================================
+      let finalUrl = targetUrl; // 基本的にはそのままのURLを使う
+
+      // URLパラメータに "?proxy" がついていた場合の処理
+      if (useProxy) {
+        // 元のURLをBase64に暗号化（変換）する
+        const encodedUrl = encodeBase64(targetUrl);
+        // プロキシサーバーのURLの後ろにくっつける
+        finalUrl = PROXY_BASE + encodedUrl;
+      }
+
+      // ========================================
+      // チャットボタンの表示・非表示を制御する関数
+      // ========================================
+      function updateChatButton() {
+        // すでにチャット画面を開いているならボタンは隠す
+        if (isChatOpen) {
+          container.style.display = "none";
+          return;
+        }
+
+        // 開いているURLに "example.com" が含まれている場合だけ、右上にチャットボタンを表示する（隠しコマンド的機能）
+        if (targetUrl.includes("example.com")) {
+          container.style.display = "block";
+        } else {
+          container.style.display = "none";
+        }
+      }
+
+      // ========================================
+      // イベント設定：iframeの読み込みが完了した時
+      // ========================================
+      iframe.addEventListener("load", () => {
+        // ページが読み込まれたタイミングでチャットボタンを表示するか判定する
+        updateChatButton();
+      });
+
+      // ========================================
+      // イベント設定：チャットボタンがクリックされた時
+      // ========================================
+      chatBtn.addEventListener("click", () => {
+        isChatOpen = true;                // チャットを開いた状態に更新
+        container.style.display = "none"; // ボタン自体を非表示にする
+        iframe.src = CHAT_URL;            // iframeの中身をチャットシステムに切り替える
+      });
+
+      // ========================================
+      // 実行：iframeに最終的なURLをセットしてページを表示する
+      // ========================================
+      iframe.src = finalUrl;
+    });
+  </script>
+</body>
+</html>
