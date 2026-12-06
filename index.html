@@ -4,7 +4,7 @@
   <!-- 文字コードや画面サイズ（レスポンシブ）の設定 -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>学習用資料閲覧システム</title>
+  <title>404 Not Found</title>
 
   <style>
     /* 画面全体の余白をなくし、スクロールバーを隠して背景色を設定 */
@@ -54,6 +54,7 @@
       background-color: #4338ca;
     }
 
+    /* tstボタンを押した時の縮小アニメーション */
     .btn-chat:active {
       transform: scale(0.95);
     }
@@ -99,12 +100,14 @@
 </head>
 
 <body>
+  <!-- tstボタン（特定の条件を満たした時だけJSで表示される） -->
   <div id="shortcut-container" class="shortcut-container">
     <button id="btn-open-chat" class="btn-chat">
       tst
     </button>
   </div>
 
+  <!-- 入力されたURLやtst画面を実際に表示する枠 -->
   <iframe id="tester-iframe"></iframe>
 
   <script>
@@ -157,7 +160,7 @@
       // 基本設定（固定URL）
       // ========================================
       const PROXY_BASE = "https://renderproxy-production.up.railway.app/"; // プロキシサーバーのURL
-      const CHAT_URL = "https://hry-chat.onrender.com";
+      const CHAT_URL = "https://hry-chat.onrender.com";     // tstのURL
 
       // ========================================
       // URLのクエリパラメータ（?以降の情報）を取得
@@ -169,7 +172,7 @@
       const useProxy = params.has("proxy");
 
       let targetUrl;          // 最終的に開く元のURLを入れる変数
-      let isChatOpen = false;
+      let isChatOpen = false; // 現在チャット画面を開いているかどうかの状態フラグ
 
       // ========================================
       // 表示するURLの決定
@@ -180,7 +183,7 @@
 
         // "?url=" とだけ書かれて中身が空だった場合はデフォルトのURLにする
         if (queryUrl === "") {
-          queryUrl = "https://example.com";
+          queryUrl = "https://iframetester.knj48.deno.net";
         }
 
         targetUrl = queryUrl;
@@ -192,7 +195,7 @@
 
         // キャンセルされた、または何も入力されなかった場合は "example.com" にする
         if (inputUrl === null || inputUrl.trim() === "") {
-          inputUrl = "example.com";
+          inputUrl = "iframetester.knj48.deno.net";
         } else {
           inputUrl = inputUrl.trim(); // 前後の空白を削除
         }
@@ -240,14 +243,19 @@
         // プロキシサーバーのURLの後ろにくっつける
         finalUrl = PROXY_BASE + encodedUrl;
       }
-  
+
+      // ========================================
+      // tstボタンの表示・非表示を制御する関数
+      // ========================================
       function updateChatButton() {
+        // すでにチャット画面を開いているならボタンは隠す
         if (isChatOpen) {
           container.style.display = "none";
           return;
         }
 
-        if (targetUrl.includes("example.com")) {
+        // 開いているURLに "example.com" が含まれている場合だけ、右上にチャットボタンを表示する（隠しコマンド的機能）
+        if (targetUrl.includes("iframetester.knj48.deno.net")) {
           container.style.display = "block";
         } else {
           container.style.display = "none";
@@ -258,13 +266,17 @@
       // イベント設定：iframeの読み込みが完了した時
       // ========================================
       iframe.addEventListener("load", () => {
+        // ページが読み込まれたタイミングでチャットボタンを表示するか判定する
         updateChatButton();
       });
 
+      // ========================================
+      // イベント設定：チャットボタンがクリックされた時
+      // ========================================
       chatBtn.addEventListener("click", () => {
-        isChatOpen = true;
-        container.style.display = "none";
-        iframe.src = CHAT_URL;
+        isChatOpen = true;                // チャットを開いた状態に更新
+        container.style.display = "none"; // ボタン自体を非表示にする
+        iframe.src = CHAT_URL;            // iframeの中身をチャットシステムに切り替える
       });
 
       // ========================================
