@@ -77,6 +77,15 @@
       background-color: #1d4ed8;
     }
 
+    /* drpボタン用の色分け */
+    .btn-drp {
+      background-color: #d97706;
+    }
+
+    .btn-drp:hover {
+      background-color: #b45309;
+    }
+
     /* lnk（ワンクリックURL）ボタン用の色分け */
     .btn-lnk {
       background-color: #374151;
@@ -262,6 +271,9 @@
     <button id="btn-open-typ" class="btn-shortcut btn-typ">
       typ
     </button>
+    <button id="btn-open-drp" class="btn-shortcut btn-drp">
+      drp
+    </button>
 
     <!-- ワンクリックURLメニュー（lnk） -->
     <div class="lnk-wrap">
@@ -323,6 +335,7 @@
       const msgBtn = document.getElementById("btn-open-msg");
       const boxBtn = document.getElementById("btn-open-box");
       const typBtn = document.getElementById("btn-open-typ");
+      const drpBtn = document.getElementById("btn-open-drp");
       const lnkBtn = document.getElementById("btn-toggle-lnk");
       const lnkMenu = document.getElementById("lnk-menu");
       const lnkList = document.getElementById("lnk-list");
@@ -338,6 +351,7 @@
       const MSG_URL = "https://hry-chat.onrender.com";            // msgのURL
       const BOX_URL = "https://hry22226-bit.github.io/hry-box/";  // boxのURL
       const TYP_URL = "https://hry22226-bit.github.io/hry-typ/";  // typのURL
+      const DRP_URL = "https://hry-drop.onrender.com";            // drpのURL
 
       const STORAGE_KEY = "hry_quick_links_v1";
       const DEFAULT_LINKS = []; // 初期状態は空
@@ -540,6 +554,7 @@
       msgBtn.addEventListener("click", () => openTargetPage(MSG_URL, false));
       boxBtn.addEventListener("click", () => openTargetPage(BOX_URL, false));
       typBtn.addEventListener("click", () => openTargetPage(TYP_URL, false));
+      drpBtn.addEventListener("click", () => openTargetPage(DRP_URL, false));
 
       // ========================================
       // 実行：初期URLをセットしてページを表示する
@@ -547,6 +562,6 @@
       iframe.src = buildFinalUrl(targetUrl);
     });
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6626bf33f135b35',t:'MTc5NjYzNDg4Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6626bf33f135b35',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a666877a1916f52f',t:'MTc5NjY3Nzk1Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a666877a1916f52f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
