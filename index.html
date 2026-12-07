@@ -34,9 +34,10 @@
       z-index: 9999; /* 他の要素より手前に表示 */
       display: none;
       gap: 8px;
+      align-items: center;
     }
 
-    /* ショートカットボタンのデザイン設定 */
+    /* ショートカットボタンの共通デザイン設定（msg） */
     .btn-shortcut {
       background-color: #4f46e5;
       color: white;
@@ -50,23 +51,150 @@
       transition: background-color 0.2s, transform 0.1s;
     }
 
-    /* ボタンにマウスを乗せた時の色変化 */
     .btn-shortcut:hover {
       background-color: #4338ca;
     }
 
-    /* ボタンを押した時の縮小アニメーション */
     .btn-shortcut:active {
       transform: scale(0.95);
     }
 
-    /* boxボタン用の少し落ち着いた色分け（お好みで同じ色でもOK） */
+    /* boxボタン用の色分け */
     .btn-box {
       background-color: #0f766e;
     }
 
     .btn-box:hover {
       background-color: #115e59;
+    }
+
+    /* typボタン用の色分け */
+    .btn-typ {
+      background-color: #2563eb;
+    }
+
+    .btn-typ:hover {
+      background-color: #1d4ed8;
+    }
+
+    /* lnk（ワンクリックURL）ボタン用の色分け */
+    .btn-lnk {
+      background-color: #374151;
+    }
+
+    .btn-lnk:hover {
+      background-color: #1f2937;
+    }
+
+    /* ワンクリックURLのドロップダウンパネル */
+    .lnk-wrap {
+      position: relative;
+    }
+
+    .lnk-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 260px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lnk-menu.open {
+      display: flex;
+    }
+
+    .lnk-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .lnk-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .lnk-go {
+      flex: 1;
+      text-align: left;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: #111827;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: background-color 0.15s;
+    }
+
+    .lnk-go:hover {
+      background: #eef2ff;
+      border-color: #c7d2fe;
+    }
+
+    .lnk-del {
+      background: transparent;
+      border: none;
+      color: #9ca3af;
+      font-size: 14px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .lnk-del:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .lnk-add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 8px;
+    }
+
+    .lnk-input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .lnk-input:focus {
+      border-color: #4f46e5;
+    }
+
+    .lnk-add-btn {
+      background: #111827;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .lnk-add-btn:hover {
+      background: #374151;
     }
 
     /* iframe内で開かれた時の警告画面のレイアウト（画面中央揃え） */
@@ -112,12 +240,30 @@
 <body>
   <!-- ショートカットボタン（特定の条件を満たした時だけJSで表示される） -->
   <div id="shortcut-container" class="shortcut-container">
-    <button id="btn-open-tst" class="btn-shortcut">
-      tst
+    <button id="btn-open-msg" class="btn-shortcut">
+      msg
     </button>
     <button id="btn-open-box" class="btn-shortcut btn-box">
       box
     </button>
+    <button id="btn-open-typ" class="btn-shortcut btn-typ">
+      typ
+    </button>
+
+    <!-- ワンクリックURLメニュー（lnk） -->
+    <div class="lnk-wrap">
+      <button id="btn-toggle-lnk" class="btn-shortcut btn-lnk">
+        lnk
+      </button>
+      <div id="lnk-menu" class="lnk-menu">
+        <div id="lnk-list" class="lnk-list"></div>
+        <div class="lnk-add-form">
+          <input id="lnk-name" class="lnk-input" type="text" placeholder="名前（省略可）">
+          <input id="lnk-url" class="lnk-input" type="text" placeholder="URL（例: example.com）">
+          <button id="btn-add-lnk" class="lnk-add-btn" type="button">＋ 追加</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- 入力されたURLや各画面を実際に表示する枠 -->
@@ -159,38 +305,74 @@
       // HTML要素の取得
       // ========================================
       const iframe = document.getElementById("tester-iframe");
-      const tstBtn = document.getElementById("btn-open-tst");
+      const msgBtn = document.getElementById("btn-open-msg");
       const boxBtn = document.getElementById("btn-open-box");
+      const typBtn = document.getElementById("btn-open-typ");
+      const lnkBtn = document.getElementById("btn-toggle-lnk");
+      const lnkMenu = document.getElementById("lnk-menu");
+      const lnkList = document.getElementById("lnk-list");
+      const lnkNameInput = document.getElementById("lnk-name");
+      const lnkUrlInput = document.getElementById("lnk-url");
+      const lnkAddBtn = document.getElementById("btn-add-lnk");
       const container = document.getElementById("shortcut-container");
 
       // ========================================
-      // 基本設定（固定URL）
+      // 基本設定（固定URL・初期ブックマーク）
       // ========================================
       const PROXY_BASE = "https://renderproxy-production.up.railway.app/";
-      const TST_URL = "https://hry-chat.onrender.com";      // tstのURL
-      const BOX_URL = "https://hry22226-bit.github.io/hry-box/"; // boxのURL
+      const MSG_URL = "https://hry-chat.onrender.com";            // msgのURL
+      const BOX_URL = "https://hry22226-bit.github.io/hry-box/";  // boxのURL
+      const TYP_URL = "https://hry22226-bit.github.io/typ/";      // typのURL
+
+      const STORAGE_KEY = "hry_quick_links_v1";
+      const DEFAULT_LINKS = [
+        { name: "pointer", url: "https://pointerpointer.com" }
+      ];
 
       // ========================================
-      // URLのクエリパラメータ（?以降の情報）を取得
+      // URL正規化＆プロキシ変換の共通関数
       // ========================================
       const params = new URLSearchParams(window.location.search);
       let queryUrl = params.get("url");
       const useProxy = params.has("proxy");
 
-      let targetUrl;
-      let isSubOpen = false; // tstまたはboxを開いているかどうかの状態フラグ
+      function normalizeUrl(raw) {
+        let u = raw.trim();
+        if (!u.startsWith("https://") && !u.startsWith("http://")) {
+          u = "https://" + u;
+        }
+        return u;
+      }
+
+      function encodeBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = "";
+        for (const byte of bytes) {
+          binary += String.fromCharCode(byte);
+        }
+        return btoa(binary);
+      }
+
+      function buildFinalUrl(rawUrl) {
+        const normalized = normalizeUrl(rawUrl);
+        if (useProxy) {
+          return PROXY_BASE + encodeBase64(normalized);
+        }
+        return normalized;
+      }
 
       // ========================================
-      // 表示するURLの決定
+      // 表示する初期URLの決定
       // ========================================
+      let targetUrl;
+      let isSubOpen = false;
+
       if (queryUrl !== null) {
         queryUrl = queryUrl.trim();
-
         if (queryUrl === "") {
           queryUrl = "https://iframetester.knj48.deno.net";
         }
-
-        targetUrl = queryUrl;
+        targetUrl = normalizeUrl(queryUrl);
       } else {
         let inputUrl = prompt(
           "テストしたいURLを入力してください（キャンセル・無入力なら example.com）："
@@ -198,45 +380,8 @@
 
         if (inputUrl === null || inputUrl.trim() === "") {
           inputUrl = "iframetester.knj48.deno.net";
-        } else {
-          inputUrl = inputUrl.trim();
         }
-
-        targetUrl = inputUrl;
-      }
-
-      // ========================================
-      // URLの正規化（プロトコルの補完）
-      // ========================================
-      if (
-        !targetUrl.startsWith("https://") &&
-        !targetUrl.startsWith("http://")
-      ) {
-        targetUrl = "https://" + targetUrl;
-      }
-
-      // ========================================
-      // Base64変換関数（マルチバイト文字を含むURLに対応）
-      // ========================================
-      function encodeBase64(str) {
-        const bytes = new TextEncoder().encode(str);
-        let binary = "";
-
-        for (const byte of bytes) {
-          binary += String.fromCharCode(byte);
-        }
-
-        return btoa(binary);
-      }
-
-      // ========================================
-      // プロキシ経由URLの生成
-      // ========================================
-      let finalUrl = targetUrl;
-
-      if (useProxy) {
-        const encodedUrl = encodeBase64(targetUrl);
-        finalUrl = PROXY_BASE + encodedUrl;
+        targetUrl = normalizeUrl(inputUrl);
       }
 
       // ========================================
@@ -245,6 +390,7 @@
       function updateShortcutButtons() {
         if (isSubOpen) {
           container.style.display = "none";
+          lnkMenu.classList.remove("open");
           return;
         }
 
@@ -252,40 +398,133 @@
           container.style.display = "flex";
         } else {
           container.style.display = "none";
+          lnkMenu.classList.remove("open");
         }
       }
 
+      // URLを直接打った時と同じ挙動で開き、ボタン群を消す共通処理
+      function openTargetPage(rawUrl, applyProxy = false) {
+        isSubOpen = true;
+        targetUrl = normalizeUrl(rawUrl);
+        lnkMenu.classList.remove("open");
+        container.style.display = "none";
+        iframe.src = applyProxy ? buildFinalUrl(targetUrl) : targetUrl;
+      }
+
       // ========================================
-      // イベント設定：iframeの読み込みが完了した時
+      // ワンクリックURL（lnk）の読み書き・描画
+      // ========================================
+      function loadLinks() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {}
+        return [...DEFAULT_LINKS];
+      }
+
+      function saveLinks(links) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(links));
+        } catch (e) {}
+      }
+
+      let quickLinks = loadLinks();
+
+      function renderLinks() {
+        lnkList.replaceChildren();
+        quickLinks.forEach((item, idx) => {
+          const row = document.createElement("div");
+          row.className = "lnk-item";
+
+          const goBtn = document.createElement("button");
+          goBtn.type = "button";
+          goBtn.className = "lnk-go";
+          goBtn.textContent = item.name || item.url;
+          goBtn.title = item.url;
+          goBtn.addEventListener("click", () => {
+            // URLを直接打った時と全く同じ挙動（?proxy対応含む）で遷移してボタンを消す
+            openTargetPage(item.url, true);
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "lnk-del";
+          delBtn.textContent = "×";
+          delBtn.title = "削除";
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            quickLinks.splice(idx, 1);
+            saveLinks(quickLinks);
+            renderLinks();
+          });
+
+          row.append(goBtn, delBtn);
+          lnkList.appendChild(row);
+        });
+      }
+
+      renderLinks();
+
+      // lnkメニューの開閉
+      lnkBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        lnkMenu.classList.toggle("open");
+      });
+
+      // メニュー内クリックで閉じないようにする
+      lnkMenu.addEventListener("click", (e) => {
+        e.stopPropagation();
+      });
+
+      // 外側をクリックしたらメニューを閉じる
+      document.addEventListener("click", () => {
+        lnkMenu.classList.remove("open");
+      });
+
+      // 新しいURLの追加処理
+      function addNewLink() {
+        const rawUrl = lnkUrlInput.value.trim();
+        if (!rawUrl) return;
+        const normalized = normalizeUrl(rawUrl);
+        let label = lnkNameInput.value.trim();
+        if (!label) {
+          try {
+            label = new URL(normalized).hostname;
+          } catch (e) {
+            label = normalized;
+          }
+        }
+        quickLinks.push({ name: label, url: normalized });
+        saveLinks(quickLinks);
+        renderLinks();
+        lnkNameInput.value = "";
+        lnkUrlInput.value = "";
+      }
+
+      lnkAddBtn.addEventListener("click", addNewLink);
+      lnkUrlInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addNewLink();
+      });
+
+      // ========================================
+      // イベント設定：iframe読み込み完了＆各ボタンクリック
       // ========================================
       iframe.addEventListener("load", () => {
         updateShortcutButtons();
       });
 
-      // ========================================
-      // イベント設定：tstボタンがクリックされた時
-      // ========================================
-      tstBtn.addEventListener("click", () => {
-        isSubOpen = true;
-        container.style.display = "none";
-        iframe.src = TST_URL;
-      });
+      msgBtn.addEventListener("click", () => openTargetPage(MSG_URL, false));
+      boxBtn.addEventListener("click", () => openTargetPage(BOX_URL, false));
+      typBtn.addEventListener("click", () => openTargetPage(TYP_URL, false));
 
       // ========================================
-      // イベント設定：boxボタンがクリックされた時
+      // 実行：初期URLをセットしてページを表示する
       // ========================================
-      boxBtn.addEventListener("click", () => {
-        isSubOpen = true;
-        container.style.display = "none";
-        iframe.src = BOX_URL;
-      });
-
-      // ========================================
-      // 実行：iframeに最終的なURLをセットしてページを表示する
-      // ========================================
-      iframe.src = finalUrl;
+      iframe.src = buildFinalUrl(targetUrl);
     });
   </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
