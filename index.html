@@ -118,6 +118,13 @@
       overflow-y: auto;
     }
 
+    .lnk-empty {
+      font-size: 12px;
+      color: #9ca3af;
+      text-align: center;
+      padding: 8px 4px;
+    }
+
     .lnk-item {
       display: flex;
       align-items: center;
@@ -211,24 +218,30 @@
     }
 
     .iframe-warning h1 {
-      margin: 0 0 12px;
+      margin: 0 0 16px;
       font-size: 24px;
+      color: #111827;
     }
 
     .iframe-warning p {
-      margin: 0 0 20px;
-      color: #4b5563;
+      margin: 0 0 24px;
+      max-width: 520px;
+      line-height: 1.8;
+      font-size: 16px;
+      color: #374151;
     }
 
     /* 警告画面の「新しいタブで開く」リンクのボタン風デザイン */
     .iframe-warning a {
       display: inline-block;
-      padding: 10px 18px;
+      padding: 10px 20px;
       border-radius: 20px;
       background-color: #4f46e5;
       color: white;
       font-weight: bold;
       text-decoration: none;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      transition: background-color 0.2s;
     }
 
     .iframe-warning a:hover {
@@ -283,17 +296,19 @@
         warning.className = "iframe-warning";
 
         const heading = document.createElement("h1");
-        heading.textContent = "Don't open in Iframe";
+        heading.textContent = "そこの君！君だよ君！画面の前の！";
 
         const description = document.createElement("p");
-        description.textContent =
-          "このページは新しいタブで開いてください。";
+        description.innerHTML =
+          "君この画面を見ているっていうことはサイトの中でこのタブを開いただろ！<br>" +
+          "悪いがこの状態じゃ使えないぞ！<br>" +
+          "普通の方法でこのタブを開いたらいいことあるぜ！";
 
         const link = document.createElement("a");
         link.href = window.location.href;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        link.textContent = "Open in new tab";
+        link.textContent = "いいことを知りにいく";
 
         warning.append(heading, description, link);
         document.body.appendChild(warning);
@@ -325,9 +340,7 @@
       const TYP_URL = "https://hry22226-bit.github.io/typ/";      // typのURL
 
       const STORAGE_KEY = "hry_quick_links_v1";
-      const DEFAULT_LINKS = [
-        { name: "pointer", url: "https://pointerpointer.com" }
-      ];
+      const DEFAULT_LINKS = []; // 初期状態は空
 
       // ========================================
       // URL正規化＆プロキシ変換の共通関数
@@ -435,6 +448,15 @@
 
       function renderLinks() {
         lnkList.replaceChildren();
+
+        if (quickLinks.length === 0) {
+          const emptyMsg = document.createElement("div");
+          emptyMsg.className = "lnk-empty";
+          emptyMsg.textContent = "登録されたURLはありません";
+          lnkList.appendChild(emptyMsg);
+          return;
+        }
+
         quickLinks.forEach((item, idx) => {
           const row = document.createElement("div");
           row.className = "lnk-item";
@@ -445,7 +467,6 @@
           goBtn.textContent = item.name || item.url;
           goBtn.title = item.url;
           goBtn.addEventListener("click", () => {
-            // URLを直接打った時と全く同じ挙動（?proxy対応含む）で遷移してボタンを消す
             openTargetPage(item.url, true);
           });
 
@@ -526,5 +547,6 @@
       iframe.src = buildFinalUrl(targetUrl);
     });
   </script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66259e3dd045282',t:'MTc5NjYzNDE0Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66259e3dd045282',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
