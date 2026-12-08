@@ -48,7 +48,7 @@
       display: block;
     }
 
-    /* 存在しないURL・接続不可の時に出すオリジナルエラー画面 */
+    /* 存在しないURL・接続不可・iframe拒否の時に出すオリジナルエラー画面 */
     .pane-error {
       position: absolute;
       inset: 0;
@@ -90,6 +90,13 @@
       font-size: 12px;
       max-width: 90%;
       word-break: break-all;
+    }
+
+    .error-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
     }
 
     .btn-error-back {
@@ -645,12 +652,14 @@
       <iframe id="tester-iframe"></iframe>
       <div id="error-left" class="pane-error">
         <h2>おっと！そこの君！どこへ行こうとしてるんだ！？</h2>
-        <p>
+        <p id="error-msg-left">
           今開こうとしたURLは、この世に存在しないか接続できないみたいだぞ！<br>
           スペルミスしてないかもう一回確認してみてくれ！
         </p>
         <div id="error-url-left" class="pane-error-url"></div>
-        <button id="btn-error-back-left" class="btn-error-back" type="button">気を取り直して戻る</button>
+        <div class="error-actions">
+          <button id="btn-error-back-left" class="btn-error-back" type="button">気を取り直して戻る</button>
+        </div>
       </div>
     </div>
 
@@ -658,12 +667,14 @@
       <iframe id="tester-iframe-right"></iframe>
       <div id="error-right" class="pane-error">
         <h2>おっと！そこの君！どこへ行こうとしてるんだ！？</h2>
-        <p>
+        <p id="error-msg-right">
           今開こうとしたURLは、この世に存在しないか接続できないみたいだぞ！<br>
           スペルミスしてないかもう一回確認してみてくれ！
         </p>
         <div id="error-url-right" class="pane-error-url"></div>
-        <button id="btn-error-back-right" class="btn-error-back" type="button">気を取り直して戻る</button>
+        <div class="error-actions">
+          <button id="btn-error-back-right" class="btn-error-back" type="button">気を取り直して戻る</button>
+        </div>
       </div>
     </div>
   </div>
@@ -709,10 +720,12 @@
       const iframeRight = document.getElementById("tester-iframe-right");
 
       const errorLeft = document.getElementById("error-left");
+      const errorMsgLeft = document.getElementById("error-msg-left");
       const errorUrlLeft = document.getElementById("error-url-left");
       const errorBackLeft = document.getElementById("btn-error-back-left");
 
       const errorRight = document.getElementById("error-right");
+      const errorMsgRight = document.getElementById("error-msg-right");
       const errorUrlRight = document.getElementById("error-url-right");
       const errorBackRight = document.getElementById("btn-error-back-right");
 
@@ -757,7 +770,7 @@
       const DEFAULT_LINKS = [];
 
       // ========================================
-      // URL正規化・形式チェック・プロキシ変換の共通関数
+      // URL正規化・3段階URL検査・プロキシ変換の共通関数
       // ========================================
       const params = new URLSearchParams(window.location.search);
       let queryUrl = params.get("url");
@@ -771,7 +784,7 @@
         return u;
       }
 
-      // ドメインとして成立しているか（ドットが含まれ、空白等がないか）を判定
+      // 第1段階：URL構文チェック（ドットなし等の明らかな打ち間違いを0秒で弾く）
       function isSyntacticallyValidUrl(urlStr) {
         try {
           const parsed = new URL(urlStr);
@@ -787,26 +800,77 @@
         }
       }
 
-      // 実在するサーバーか（DNS解決・接続できるか）を裏側でチェック
-      async function isReachableUrl(urlStr) {
-        if (!isSyntacticallyValidUrl(urlStr)) return false;
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 6000);
+      // frame-ancestors ディレクティブが埋め込みを禁止しているか判定
+      function isBlockedByCspFrameAncestors(cspValue) {
+        if (!cspValue) return false;
+        const directives = cspValue.toLowerCase().split(";");
+        for (const rawDir of directives) {
+          const dir = rawDir.trim();
+          if (dir.startsWith("frame-ancestors")) {
+            const rest = dir.slice("frame-ancestors".length).trim();
+            // * や https: のみの全体許可があればOK、'none' や 'self' や特定ドメイン指定なら外部iframe不可
+            if (rest === "*" || rest === "https:" || rest.includes(" *")) {
+              return false;
+            }
+            return true;
+          }
+        }
+        return false;
+      }
+
+      // 第2＆第3段階：DNS/接続確認 ＋ HTTPステータス(404等) ＆ X-Frame-Options/CSP埋め込み拒否検査
+      async function inspectTargetUrl(urlStr) {
+        if (!isSyntacticallyValidUrl(urlStr)) {
+          return { ok: false, reason: "not_found" };
+        }
+
+        // ① まず直接の no-cors fetch で存在しないドメイン（DNSエラー）を高速検知
+        const directCtrl = new AbortController();
+        const directTimer = setTimeout(() => directCtrl.abort(), 5000);
         try {
           await fetch(urlStr, {
             method: "GET",
             mode: "no-cors",
             cache: "no-store",
-            signal: controller.signal
+            signal: directCtrl.signal
           });
-          clearTimeout(timer);
-          return true;
+          clearTimeout(directTimer);
         } catch (e) {
-          clearTimeout(timer);
-          // タイムアウト中断の場合は重いサイトの可能性があるので通す、即座のネットワーク失敗（DNSエラー等）はfalse
-          if (e && e.name === "AbortError") return true;
-          return false;
+          clearTimeout(directTimer);
+          if (!e || e.name !== "AbortError") {
+            return { ok: false, reason: "not_found" };
+          }
         }
+
+        // ② 次にヘッダー＆ステータス検査APIで「404ページ」や「X-Frame-Options: DENY（x.gd/naiyo等で真っ白になる原因）」を検知
+        const apiCtrl = new AbortController();
+        const apiTimer = setTimeout(() => apiCtrl.abort(), 5000);
+        try {
+          const apiUrl = "https://api.microlink.io/?url=" + encodeURIComponent(urlStr);
+          const res = await fetch(apiUrl, { signal: apiCtrl.signal });
+          clearTimeout(apiTimer);
+
+          if (res.ok) {
+            const info = await res.json();
+            const code = Number(info.statusCode || 200);
+            if (code >= 400) {
+              return { ok: false, reason: "not_found" };
+            }
+
+            const headers = info.headers || {};
+            const xfo = String(headers["x-frame-options"] || "").toLowerCase();
+            const csp = String(headers["content-security-policy"] || "");
+
+            if (xfo.includes("deny") || xfo.includes("sameorigin") || isBlockedByCspFrameAncestors(csp)) {
+              return { ok: false, reason: "frame_blocked" };
+            }
+          }
+        } catch (e) {
+          clearTimeout(apiTimer);
+          // 検査APIがレート制限やフィルタで繋がらない場合は誤ブロックせず通す
+        }
+
+        return { ok: true };
       }
 
       function encodeBase64(str) {
@@ -918,14 +982,20 @@
         }
       }
 
-      function showPaneError(pane, badUrl) {
+      function showPaneError(pane, badUrl, reason) {
+        const msgHtml = reason === "frame_blocked"
+          ? "今開こうとしたURLは、存在しないかサイト側のガードでこの枠の中には表示できないみたいだぞ！<br>スペルミスがないか確認するか、別のURLを試してみてくれ！"
+          : "今開こうとしたURLは、この世に存在しないか接続できないみたいだぞ！<br>スペルミスしてないかもう一回確認してみてくれ！";
+
         if (pane === "right") {
           rightHasError = true;
+          errorMsgRight.innerHTML = msgHtml;
           errorUrlRight.textContent = badUrl;
           errorRight.classList.add("show");
           iframeRight.src = "about:blank";
         } else {
           leftHasError = true;
+          errorMsgLeft.innerHTML = msgHtml;
           errorUrlLeft.textContent = badUrl;
           errorLeft.classList.add("show");
           iframeLeft.src = "about:blank";
@@ -971,7 +1041,7 @@
         updateShortcutVisibility();
       });
 
-      // 指定した画面（left / right）へ移動し、存在しないURLならエラー画面を出す
+      // 指定した画面（left / right）へ移動し、存在しないURLやiframe拒否URLならエラー画面を出す
       async function navigatePane(pane, rawUrl, applyProxy = false) {
         const normalized = normalizeUrl(rawUrl);
         const seq = pane === "right" ? ++rightNavSeq : ++leftNavSeq;
@@ -984,15 +1054,14 @@
         }
         closeDrawer();
 
-        // まずは形式チェック（ドットなし等の明らかな打ち間違いは即エラー画面へ）
+        // まずは形式チェック（ドットなし等は即エラー画面へ）
         if (!isSyntacticallyValidUrl(normalized)) {
-          showPaneError(pane, rawUrl);
+          showPaneError(pane, rawUrl, "not_found");
           return;
         }
 
         updateShortcutVisibility();
 
-        // 自作ツール以外は裏で実在確認（スマホで無反応になるのを防止）
         const finalSrc = applyProxy ? buildFinalUrl(normalized) : normalized;
         if (pane === "right") {
           iframeRight.src = finalSrc;
@@ -1000,11 +1069,12 @@
           iframeLeft.src = finalSrc;
         }
 
+        // 自作ツール以外かつプロキシ未使用時は、404およびX-Frame-Options拒否まで徹底検査
         if (!isMenuAllowedUrl(normalized) && !useProxy) {
-          const ok = await isReachableUrl(normalized);
+          const check = await inspectTargetUrl(normalized);
           const currentSeq = pane === "right" ? rightNavSeq : leftNavSeq;
-          if (!ok && seq === currentSeq) {
-            showPaneError(pane, normalized);
+          if (!check.ok && seq === currentSeq) {
+            showPaneError(pane, normalized, check.reason);
           }
         }
       }
@@ -1034,7 +1104,7 @@
       directUrlGoBtn.addEventListener("click", goDirectUrl);
       directUrlInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") goDirectUrl();
-      });
+      } );
 
       // ========================================
       // ワンクリックURL（lnk）の読み書き・描画
@@ -1144,6 +1214,6 @@
       navigatePane("left", initialRawUrl, true);
     });
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66a8c5628003cf2',t:'MTc5NjcyMDA5NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66a8c5628003cf2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66aaa852cc65eac',t:'MTc5NjcyMTMzMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66aaa852cc65eac',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
