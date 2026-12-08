@@ -18,8 +18,30 @@
       font-family: sans-serif;
     }
 
-    /* 外部サイトを表示するiframeを画面いっぱいに広げる */
-    iframe {
+    /* 1画面／2画面分割のワークスペース */
+    .workspace {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+
+    .pane {
+      flex: 1;
+      height: 100%;
+      min-width: 0;
+      position: relative;
+    }
+
+    .pane-right {
+      display: none;
+      border-left: 2px solid #d1d5db;
+    }
+
+    .workspace.split .pane-right {
+      display: block;
+    }
+
+    .pane iframe {
       width: 100%;
       height: 100%;
       border: none;
@@ -68,7 +90,7 @@
       top: 0;
       left: 0;
       height: 100%;
-      width: 240px;
+      width: 260px;
       background-color: #ffffff;
       border-right: 1px solid #e5e7eb;
       box-shadow: 8px 0 25px rgba(0, 0, 0, 0.15);
@@ -76,7 +98,7 @@
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       transform: translateX(-105%);
       transition: transform 0.22s ease;
       z-index: 10000;
@@ -130,11 +152,127 @@
       color: #111827;
     }
 
+    .sec-label {
+      font-size: 11px;
+      font-weight: bold;
+      color: #6b7280;
+      letter-spacing: 0.04em;
+    }
+
+    /* ① URL再入力（アドレスバー） */
+    .url-bar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .url-bar-row {
+      display: flex;
+      gap: 4px;
+    }
+
+    .url-bar-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .url-bar-input:focus {
+      border-color: #4f46e5;
+    }
+
+    .url-bar-go {
+      background: #111827;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .url-bar-go:hover {
+      background: #374151;
+    }
+
+    /* ③ 2画面分割コントロール */
+    .split-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .split-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-split-toggle {
+      background: #f3f4f6;
+      color: #1f2937;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .btn-split-toggle.active {
+      background: #111827;
+      color: #ffffff;
+      border-color: #111827;
+    }
+
+    /* 分割ONの時だけ出る「操作対象の左右切り替え」 */
+    .target-pane-switch {
+      display: none;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      padding: 2px;
+      background: #f9fafb;
+    }
+
+    .target-pane-switch.show {
+      display: flex;
+    }
+
+    .pane-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 5px 0;
+      font-size: 12px;
+      font-weight: bold;
+      color: #6b7280;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .pane-tab.active {
+      background: #ffffff;
+      color: #111827;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
     /* ショートカットボタン群（縦並び） */
     .nav-buttons {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .btn-shortcut {
@@ -149,7 +287,7 @@
       text-align: left;
       cursor: pointer;
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
-      transition: background-color 0.2s, transform 0.1s, outline 0.15s;
+      transition: background-color 0.2s, transform 0.1s;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -163,11 +301,16 @@
       transform: scale(0.98);
     }
 
-    /* 現在開いているツールの目印 */
-    .btn-shortcut.current::after {
-      content: "●";
+    .pane-badges {
+      display: inline-flex;
+      gap: 4px;
       font-size: 10px;
-      opacity: 0.9;
+    }
+
+    .badge-pill {
+      background: rgba(255, 255, 255, 0.25);
+      padding: 2px 6px;
+      border-radius: 999px;
     }
 
     /* 各ボタンの色分け */
@@ -192,9 +335,16 @@
       background-color: #b45309;
     }
 
+    .btn-cod {
+      background-color: #7c3aed;
+    }
+    .btn-cod:hover {
+      background-color: #6d28d9;
+    }
+
     /* ワンクリックURL（lnk）セクション */
     .lnk-section {
-      margin-top: 4px;
+      margin-top: 2px;
       padding-top: 10px;
       border-top: 1px solid #e5e7eb;
       display: flex;
@@ -202,17 +352,11 @@
       gap: 8px;
     }
 
-    .lnk-label {
-      font-size: 12px;
-      font-weight: bold;
-      color: #6b7280;
-    }
-
     .lnk-list {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      max-height: 200px;
+      max-height: 180px;
       overflow-y: auto;
     }
 
@@ -361,23 +505,54 @@
         <button id="btn-drawer-close" class="btn-drawer-close" type="button">&times;</button>
       </div>
 
+      <!-- ① URL再入力（アドレスバー） -->
+      <div class="url-bar-section">
+        <div class="sec-label">url</div>
+        <div class="url-bar-row">
+          <input id="direct-url-input" class="url-bar-input" type="text" placeholder="URLを入力して移動...">
+          <button id="btn-direct-url-go" class="url-bar-go" type="button">開く</button>
+        </div>
+      </div>
+
+      <!-- ③ 2画面分割（split） -->
+      <div class="split-section">
+        <div class="split-top-row">
+          <span class="sec-label">split</span>
+          <button id="btn-split-toggle" class="btn-split-toggle" type="button">2分割 OFF</button>
+        </div>
+        <div id="target-pane-switch" class="target-pane-switch">
+          <button id="tab-pane-left" class="pane-tab active" type="button">左画面を操作</button>
+          <button id="tab-pane-right" class="pane-tab" type="button">右画面を操作</button>
+        </div>
+      </div>
+
+      <!-- ツールボタン群 -->
       <div class="nav-buttons">
         <button id="btn-open-msg" class="btn-shortcut" type="button">
-          msg
+          <span>msg</span>
+          <span class="pane-badges" id="badge-msg"></span>
         </button>
         <button id="btn-open-box" class="btn-shortcut btn-box" type="button">
-          box
+          <span>box</span>
+          <span class="pane-badges" id="badge-box"></span>
         </button>
         <button id="btn-open-typ" class="btn-shortcut btn-typ" type="button">
-          typ
+          <span>typ</span>
+          <span class="pane-badges" id="badge-typ"></span>
         </button>
         <button id="btn-open-drp" class="btn-shortcut btn-drp" type="button">
-          drp
+          <span>drp</span>
+          <span class="pane-badges" id="badge-drp"></span>
+        </button>
+        <button id="btn-open-cod" class="btn-shortcut btn-cod" type="button">
+          <span>cod</span>
+          <span class="pane-badges" id="badge-cod"></span>
         </button>
       </div>
 
+      <!-- ワンクリックURL（lnk） -->
       <div class="lnk-section">
-        <div class="lnk-label">lnk</div>
+        <div class="sec-label">lnk</div>
         <div id="lnk-list" class="lnk-list"></div>
         <div class="lnk-add-form">
           <input id="lnk-name" class="lnk-input" type="text" placeholder="名前（省略可）">
@@ -388,11 +563,17 @@
     </aside>
   </div>
 
-  <!-- 入力されたURLや各画面を実際に表示する枠 -->
-  <iframe id="tester-iframe"></iframe>
+  <!-- メイン表示枠（1画面 ／ 2画面分割対応） -->
+  <div id="workspace" class="workspace">
+    <div id="pane-left" class="pane pane-left">
+      <iframe id="tester-iframe"></iframe>
+    </div>
+    <div id="pane-right" class="pane pane-right">
+      <iframe id="tester-iframe-right"></iframe>
+    </div>
+  </div>
 
   <script>
-    // HTMLの読み込みがすべて完了したタイミングで処理を開始する
     window.addEventListener("DOMContentLoaded", () => {
       
       // ========================================
@@ -428,17 +609,29 @@
       // ========================================
       // HTML要素の取得
       // ========================================
-      const iframe = document.getElementById("tester-iframe");
+      const workspace = document.getElementById("workspace");
+      const iframeLeft = document.getElementById("tester-iframe");
+      const iframeRight = document.getElementById("tester-iframe-right");
+
       const container = document.getElementById("shortcut-container");
       const menuToggleBtn = document.getElementById("btn-menu-toggle");
       const sideDrawer = document.getElementById("side-drawer");
       const drawerBackdrop = document.getElementById("drawer-backdrop");
       const drawerCloseBtn = document.getElementById("btn-drawer-close");
 
+      const directUrlInput = document.getElementById("direct-url-input");
+      const directUrlGoBtn = document.getElementById("btn-direct-url-go");
+
+      const splitToggleBtn = document.getElementById("btn-split-toggle");
+      const targetPaneSwitch = document.getElementById("target-pane-switch");
+      const tabPaneLeft = document.getElementById("tab-pane-left");
+      const tabPaneRight = document.getElementById("tab-pane-right");
+
       const msgBtn = document.getElementById("btn-open-msg");
       const boxBtn = document.getElementById("btn-open-box");
       const typBtn = document.getElementById("btn-open-typ");
       const drpBtn = document.getElementById("btn-open-drp");
+      const codBtn = document.getElementById("btn-open-cod");
 
       const lnkList = document.getElementById("lnk-list");
       const lnkNameInput = document.getElementById("lnk-name");
@@ -454,9 +647,10 @@
       const BOX_URL = "https://hry22226-bit.github.io/hry-box/";  // boxのURL
       const TYP_URL = "https://hry22226-bit.github.io/hry-typ/";  // typのURL
       const DRP_URL = "https://hry-drop.onrender.com";            // drpのURL
+      const COD_URL = "https://hry22226-bit.github.io/hry-cod/";  // codのURL
 
       const STORAGE_KEY = "hry_quick_links_v1";
-      const DEFAULT_LINKS = []; // 初期状態は空
+      const DEFAULT_LINKS = [];
 
       // ========================================
       // URL正規化＆プロキシ変換の共通関数
@@ -508,16 +702,19 @@
       drawerBackdrop.addEventListener("click", closeDrawer);
 
       // ========================================
-      // 表示する初期URLの決定
+      // 画面状態（左右URL・分割モード）の管理
       // ========================================
-      let targetUrl;
+      let leftUrl = "";
+      let rightUrl = "";
+      let isSplit = false;
+      let activePane = "left"; // "left" または "right"
 
       if (queryUrl !== null) {
         queryUrl = queryUrl.trim();
         if (queryUrl === "") {
           queryUrl = INIT_URL;
         }
-        targetUrl = normalizeUrl(queryUrl);
+        leftUrl = normalizeUrl(queryUrl);
       } else {
         let inputUrl = prompt(
           "テストしたいURLを入力してください（キャンセル・無入力なら example.com）："
@@ -526,32 +723,54 @@
         if (inputUrl === null || inputUrl.trim() === "") {
           inputUrl = INIT_URL;
         }
-        targetUrl = normalizeUrl(inputUrl);
+        leftUrl = normalizeUrl(inputUrl);
       }
 
-      // ========================================
       // メニュー表示対象URLかどうかの判定関数
-      // ========================================
       function isMenuAllowedUrl(url) {
+        if (!url) return false;
         return (
           url.includes("iframetester.knj48.deno.net") ||
           url.startsWith(MSG_URL) ||
           url.startsWith(BOX_URL) ||
           url.startsWith(TYP_URL) ||
-          url.startsWith(DRP_URL)
+          url.startsWith(DRP_URL) ||
+          url.startsWith(COD_URL)
         );
       }
 
+      function renderBadge(el, toolUrl) {
+        el.replaceChildren();
+        if (leftUrl.startsWith(toolUrl)) {
+          const b = document.createElement("span");
+          b.className = "badge-pill";
+          b.textContent = isSplit ? "左" : "●";
+          el.appendChild(b);
+        }
+        if (isSplit && rightUrl.startsWith(toolUrl)) {
+          const b = document.createElement("span");
+          b.className = "badge-pill";
+          b.textContent = "右";
+          el.appendChild(b);
+        }
+      }
+
       function updateCurrentHighlight() {
-        msgBtn.classList.toggle("current", targetUrl.startsWith(MSG_URL));
-        boxBtn.classList.toggle("current", targetUrl.startsWith(BOX_URL));
-        typBtn.classList.toggle("current", targetUrl.startsWith(TYP_URL));
-        drpBtn.classList.toggle("current", targetUrl.startsWith(DRP_URL));
+        renderBadge(document.getElementById("badge-msg"), MSG_URL);
+        renderBadge(document.getElementById("badge-box"), BOX_URL);
+        renderBadge(document.getElementById("badge-typ"), TYP_URL);
+        renderBadge(document.getElementById("badge-drp"), DRP_URL);
+        renderBadge(document.getElementById("badge-cod"), COD_URL);
       }
 
       function updateShortcutVisibility() {
         updateCurrentHighlight();
-        if (isMenuAllowedUrl(targetUrl)) {
+        // 左画面（または2分割中は左右どちらか）が許可URLならメニューボタンを表示
+        const allowed = isSplit
+          ? (isMenuAllowedUrl(leftUrl) || isMenuAllowedUrl(rightUrl))
+          : isMenuAllowedUrl(leftUrl);
+
+        if (allowed) {
           container.style.display = "block";
         } else {
           closeDrawer();
@@ -559,13 +778,65 @@
         }
       }
 
-      // 各ツールやワンクリックURLを開く共通関数
+      function setActivePane(pane) {
+        activePane = pane;
+        tabPaneLeft.classList.toggle("active", pane === "left");
+        tabPaneRight.classList.toggle("active", pane === "right");
+      }
+
+      tabPaneLeft.addEventListener("click", () => setActivePane("left"));
+      tabPaneRight.addEventListener("click", () => setActivePane("right"));
+
+      // ③ 2画面分割のON/OFF切り替え
+      splitToggleBtn.addEventListener("click", () => {
+        isSplit = !isSplit;
+        workspace.classList.toggle("split", isSplit);
+        splitToggleBtn.classList.toggle("active", isSplit);
+        splitToggleBtn.textContent = isSplit ? "2分割 ON" : "2分割 OFF";
+        targetPaneSwitch.classList.toggle("show", isSplit);
+
+        if (isSplit) {
+          // 初めて分割をONにした時は右画面にboxを初期表示し、操作対象を右にする
+          if (!rightUrl) {
+            rightUrl = BOX_URL;
+            iframeRight.src = rightUrl;
+          }
+          setActivePane("right");
+        } else {
+          setActivePane("left");
+        }
+        updateShortcutVisibility();
+      });
+
+      // 指定URLを現在選択中の画面（1画面なら左、2分割なら選択中の左右）に開く
       function openTargetPage(rawUrl, applyProxy = false) {
-        targetUrl = normalizeUrl(rawUrl);
+        const normalized = normalizeUrl(rawUrl);
+        const finalSrc = applyProxy ? buildFinalUrl(normalized) : normalized;
+
+        if (isSplit && activePane === "right") {
+          rightUrl = normalized;
+          iframeRight.src = finalSrc;
+        } else {
+          leftUrl = normalized;
+          iframeLeft.src = finalSrc;
+        }
+
         closeDrawer();
         updateShortcutVisibility();
-        iframe.src = applyProxy ? buildFinalUrl(targetUrl) : targetUrl;
       }
+
+      // ① アドレスバーから直接URLを開く処理
+      function goDirectUrl() {
+        const raw = directUrlInput.value.trim();
+        if (!raw) return;
+        directUrlInput.value = "";
+        openTargetPage(raw, true);
+      }
+
+      directUrlGoBtn.addEventListener("click", goDirectUrl);
+      directUrlInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") goDirectUrl();
+      });
 
       // ========================================
       // ワンクリックURL（lnk）の読み書き・描画
@@ -632,7 +903,6 @@
 
       renderLinks();
 
-      // 新しいURLの追加処理
       function addNewLink() {
         const rawUrl = lnkUrlInput.value.trim();
         if (!rawUrl) return;
@@ -660,21 +930,21 @@
       // ========================================
       // イベント設定：iframe読み込み完了＆各ボタンクリック
       // ========================================
-      iframe.addEventListener("load", () => {
-        updateShortcutVisibility();
-      });
+      iframeLeft.addEventListener("load", updateShortcutVisibility);
+      iframeRight.addEventListener("load", updateShortcutVisibility);
 
       msgBtn.addEventListener("click", () => openTargetPage(MSG_URL, false));
       boxBtn.addEventListener("click", () => openTargetPage(BOX_URL, false));
       typBtn.addEventListener("click", () => openTargetPage(TYP_URL, false));
       drpBtn.addEventListener("click", () => openTargetPage(DRP_URL, false));
+      codBtn.addEventListener("click", () => openTargetPage(COD_URL, false));
 
       // ========================================
-      // 実行：初期URLをセットしてページを表示する
+      // 実行：初期URLを左画面にセットして表示する
       // ========================================
-      iframe.src = buildFinalUrl(targetUrl);
+      iframeLeft.src = buildFinalUrl(leftUrl);
     });
   </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a666fd341ca0d78c',t:'MTc5NjY4Mjc3NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a666fd341ca0d78c',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66a6fa7e999635d',t:'MTc5NjcxODkyMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66a6fa7e999635d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
