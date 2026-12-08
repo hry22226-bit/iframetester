@@ -48,6 +48,71 @@
       display: block;
     }
 
+    /* 存在しないURL・接続不可の時に出すオリジナルエラー画面 */
+    .pane-error {
+      position: absolute;
+      inset: 0;
+      background-color: #f3f4f6;
+      box-sizing: border-box;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .pane-error.show {
+      display: flex;
+    }
+
+    .pane-error h2 {
+      margin: 0 0 16px;
+      font-size: 22px;
+      color: #111827;
+    }
+
+    .pane-error p {
+      margin: 0 0 12px;
+      max-width: 520px;
+      line-height: 1.8;
+      font-size: 15px;
+      color: #374151;
+    }
+
+    .pane-error-url {
+      margin: 0 0 22px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #e5e7eb;
+      color: #4b5563;
+      font-size: 12px;
+      max-width: 90%;
+      word-break: break-all;
+    }
+
+    .btn-error-back {
+      padding: 10px 20px;
+      border-radius: 20px;
+      border: none;
+      background-color: #4f46e5;
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn-error-back:hover {
+      background-color: #4338ca;
+    }
+
+    .btn-error-back:active {
+      transform: scale(0.95);
+    }
+
     /* 左端のメニュー開閉（≡）＆サイドドロワー全体の枠（許可URLの時だけJSで表示） */
     .shortcut-container {
       position: absolute;
@@ -574,13 +639,32 @@
     </aside>
   </div>
 
-  <!-- メイン表示枠（1画面 ／ 2画面分割対応） -->
+  <!-- メイン表示枠（1画面 ／ 2画面分割対応 ＋ 各画面ごとのエラーオーバーレイ） -->
   <div id="workspace" class="workspace">
     <div id="pane-left" class="pane pane-left">
       <iframe id="tester-iframe"></iframe>
+      <div id="error-left" class="pane-error">
+        <h2>おっと！そこの君！どこへ行こうとしてるんだ！？</h2>
+        <p>
+          今開こうとしたURLは、この世に存在しないか接続できないみたいだぞ！<br>
+          スペルミスしてないかもう一回確認してみてくれ！
+        </p>
+        <div id="error-url-left" class="pane-error-url"></div>
+        <button id="btn-error-back-left" class="btn-error-back" type="button">気を取り直して戻る</button>
+      </div>
     </div>
+
     <div id="pane-right" class="pane pane-right">
       <iframe id="tester-iframe-right"></iframe>
+      <div id="error-right" class="pane-error">
+        <h2>おっと！そこの君！どこへ行こうとしてるんだ！？</h2>
+        <p>
+          今開こうとしたURLは、この世に存在しないか接続できないみたいだぞ！<br>
+          スペルミスしてないかもう一回確認してみてくれ！
+        </p>
+        <div id="error-url-right" class="pane-error-url"></div>
+        <button id="btn-error-back-right" class="btn-error-back" type="button">気を取り直して戻る</button>
+      </div>
     </div>
   </div>
 
@@ -624,6 +708,14 @@
       const iframeLeft = document.getElementById("tester-iframe");
       const iframeRight = document.getElementById("tester-iframe-right");
 
+      const errorLeft = document.getElementById("error-left");
+      const errorUrlLeft = document.getElementById("error-url-left");
+      const errorBackLeft = document.getElementById("btn-error-back-left");
+
+      const errorRight = document.getElementById("error-right");
+      const errorUrlRight = document.getElementById("error-url-right");
+      const errorBackRight = document.getElementById("btn-error-back-right");
+
       const container = document.getElementById("shortcut-container");
       const menuToggleBtn = document.getElementById("btn-menu-toggle");
       const sideDrawer = document.getElementById("side-drawer");
@@ -665,7 +757,7 @@
       const DEFAULT_LINKS = [];
 
       // ========================================
-      // URL正規化＆プロキシ変換の共通関数
+      // URL正規化・形式チェック・プロキシ変換の共通関数
       // ========================================
       const params = new URLSearchParams(window.location.search);
       let queryUrl = params.get("url");
@@ -677,6 +769,44 @@
           u = "https://" + u;
         }
         return u;
+      }
+
+      // ドメインとして成立しているか（ドットが含まれ、空白等がないか）を判定
+      function isSyntacticallyValidUrl(urlStr) {
+        try {
+          const parsed = new URL(urlStr);
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+          const host = parsed.hostname;
+          if (!host || !host.includes(".") || host.startsWith(".") || host.endsWith(".")) {
+            return false;
+          }
+          if (/\s/.test(urlStr)) return false;
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // 実在するサーバーか（DNS解決・接続できるか）を裏側でチェック
+      async function isReachableUrl(urlStr) {
+        if (!isSyntacticallyValidUrl(urlStr)) return false;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6000);
+        try {
+          await fetch(urlStr, {
+            method: "GET",
+            mode: "no-cors",
+            cache: "no-store",
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          return true;
+        } catch (e) {
+          clearTimeout(timer);
+          // タイムアウト中断の場合は重いサイトの可能性があるので通す、即座のネットワーク失敗（DNSエラー等）はfalse
+          if (e && e.name === "AbortError") return true;
+          return false;
+        }
       }
 
       function encodeBase64(str) {
@@ -714,28 +844,26 @@
       drawerBackdrop.addEventListener("click", closeDrawer);
 
       // ========================================
-      // 画面状態（左右URL・分割モード）の管理
+      // 画面状態（左右URL・エラー状態・分割モード）の管理
       // ========================================
       let leftUrl = "";
       let rightUrl = "";
+      let leftHasError = false;
+      let rightHasError = false;
+      let leftNavSeq = 0;
+      let rightNavSeq = 0;
       let isSplit = false;
-      let activePane = "left"; // "left" または "right"
+      let activePane = "left";
 
+      let initialRawUrl = "";
       if (queryUrl !== null) {
         queryUrl = queryUrl.trim();
-        if (queryUrl === "") {
-          queryUrl = INIT_URL;
-        }
-        leftUrl = normalizeUrl(queryUrl);
+        initialRawUrl = queryUrl === "" ? INIT_URL : queryUrl;
       } else {
         let inputUrl = prompt(
           "テストしたいURLを入力してください（キャンセル・無入力なら example.com）："
         );
-
-        if (inputUrl === null || inputUrl.trim() === "") {
-          inputUrl = INIT_URL;
-        }
-        leftUrl = normalizeUrl(inputUrl);
+        initialRawUrl = (inputUrl === null || inputUrl.trim() === "") ? INIT_URL : inputUrl.trim();
       }
 
       // メニュー表示対象URLかどうかの判定関数
@@ -753,13 +881,13 @@
 
       function renderBadge(el, toolUrl) {
         el.replaceChildren();
-        if (leftUrl.startsWith(toolUrl)) {
+        if (!leftHasError && leftUrl.startsWith(toolUrl)) {
           const b = document.createElement("span");
           b.className = "badge-pill";
           b.textContent = isSplit ? "左" : "●";
           el.appendChild(b);
         }
-        if (isSplit && rightUrl.startsWith(toolUrl)) {
+        if (isSplit && !rightHasError && rightUrl.startsWith(toolUrl)) {
           const b = document.createElement("span");
           b.className = "badge-pill";
           b.textContent = "右";
@@ -778,16 +906,40 @@
 
       function updateShortcutVisibility() {
         updateCurrentHighlight();
-        // 左画面（または2分割中は左右どちらか）が許可URLならメニューボタンを表示
-        const allowed = isSplit
-          ? (isMenuAllowedUrl(leftUrl) || isMenuAllowedUrl(rightUrl))
-          : isMenuAllowedUrl(leftUrl);
+        const leftOk = leftHasError || isMenuAllowedUrl(leftUrl);
+        const rightOk = rightHasError || isMenuAllowedUrl(rightUrl);
+        const allowed = isSplit ? (leftOk || rightOk) : leftOk;
 
         if (allowed) {
           container.style.display = "block";
         } else {
           closeDrawer();
           container.style.display = "none";
+        }
+      }
+
+      function showPaneError(pane, badUrl) {
+        if (pane === "right") {
+          rightHasError = true;
+          errorUrlRight.textContent = badUrl;
+          errorRight.classList.add("show");
+          iframeRight.src = "about:blank";
+        } else {
+          leftHasError = true;
+          errorUrlLeft.textContent = badUrl;
+          errorLeft.classList.add("show");
+          iframeLeft.src = "about:blank";
+        }
+        updateShortcutVisibility();
+      }
+
+      function hidePaneError(pane) {
+        if (pane === "right") {
+          rightHasError = false;
+          errorRight.classList.remove("show");
+        } else {
+          leftHasError = false;
+          errorLeft.classList.remove("show");
         }
       }
 
@@ -809,10 +961,8 @@
         targetPaneSwitch.classList.toggle("show", isSplit);
 
         if (isSplit) {
-          // 初めて分割をONにした時は右画面にboxを初期表示し、操作対象を右にする
           if (!rightUrl) {
-            rightUrl = BOX_URL;
-            iframeRight.src = rightUrl;
+            navigatePane("right", BOX_URL, false);
           }
           setActivePane("right");
         } else {
@@ -821,22 +971,57 @@
         updateShortcutVisibility();
       });
 
-      // 指定URLを現在選択中の画面（1画面なら左、2分割なら選択中の左右）に開く
-      function openTargetPage(rawUrl, applyProxy = false) {
+      // 指定した画面（left / right）へ移動し、存在しないURLならエラー画面を出す
+      async function navigatePane(pane, rawUrl, applyProxy = false) {
         const normalized = normalizeUrl(rawUrl);
-        const finalSrc = applyProxy ? buildFinalUrl(normalized) : normalized;
+        const seq = pane === "right" ? ++rightNavSeq : ++leftNavSeq;
 
-        if (isSplit && activePane === "right") {
+        hidePaneError(pane);
+        if (pane === "right") {
           rightUrl = normalized;
-          iframeRight.src = finalSrc;
         } else {
           leftUrl = normalized;
+        }
+        closeDrawer();
+
+        // まずは形式チェック（ドットなし等の明らかな打ち間違いは即エラー画面へ）
+        if (!isSyntacticallyValidUrl(normalized)) {
+          showPaneError(pane, rawUrl);
+          return;
+        }
+
+        updateShortcutVisibility();
+
+        // 自作ツール以外は裏で実在確認（スマホで無反応になるのを防止）
+        const finalSrc = applyProxy ? buildFinalUrl(normalized) : normalized;
+        if (pane === "right") {
+          iframeRight.src = finalSrc;
+        } else {
           iframeLeft.src = finalSrc;
         }
 
-        closeDrawer();
-        updateShortcutVisibility();
+        if (!isMenuAllowedUrl(normalized) && !useProxy) {
+          const ok = await isReachableUrl(normalized);
+          const currentSeq = pane === "right" ? rightNavSeq : leftNavSeq;
+          if (!ok && seq === currentSeq) {
+            showPaneError(pane, normalized);
+          }
+        }
       }
+
+      // 現在選択中の画面（1画面なら左、2分割なら選択中の左右）に開く
+      function openTargetPage(rawUrl, applyProxy = false) {
+        const target = (isSplit && activePane === "right") ? "right" : "left";
+        navigatePane(target, rawUrl, applyProxy);
+      }
+
+      // エラー画面の「気を取り直して戻る」ボタン
+      errorBackLeft.addEventListener("click", () => {
+        navigatePane("left", INIT_URL, true);
+      });
+      errorBackRight.addEventListener("click", () => {
+        navigatePane("right", BOX_URL, false);
+      });
 
       // ① アドレスバーから直接URLを開く処理
       function goDirectUrl() {
@@ -925,10 +1110,10 @@
           try {
             label = new URL(normalized).hostname;
           } catch (e) {
-            label = normalized;
+            label = rawUrl;
           }
         }
-        quickLinks.push({ name: label, url: normalized });
+        quickLinks.push({ name: label, url: rawUrl });
         saveLinks(quickLinks);
         renderLinks();
         lnkNameInput.value = "";
@@ -956,9 +1141,9 @@
       // ========================================
       // 実行：初期URLを左画面にセットして表示する
       // ========================================
-      iframeLeft.src = buildFinalUrl(leftUrl);
+      navigatePane("left", initialRawUrl, true);
     });
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66a75c27d2e635d',t:'MTc5NjcxOTE3MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66a75c27d2e635d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66a8c5628003cf2',t:'MTc5NjcyMDA5NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66a8c5628003cf2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
