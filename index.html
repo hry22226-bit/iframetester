@@ -26,19 +26,65 @@
     }
 
     .pane {
-      flex: 1;
       height: 100%;
       min-width: 0;
       position: relative;
     }
 
+    .pane-left {
+      flex: 1 1 auto;
+    }
+
+    /* ① ドラッグで左右比率を変えられる仕切りバー（2分割ONの時のみ表示） */
+    .split-resizer {
+      display: none;
+      width: 8px;
+      height: 100%;
+      background-color: #e5e7eb;
+      cursor: col-resize;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+      transition: background-color 0.15s;
+      z-index: 30;
+    }
+
+    .split-resizer::after {
+      content: "";
+      width: 2px;
+      height: 32px;
+      border-radius: 2px;
+      background-color: #9ca3af;
+    }
+
+    .split-resizer:hover,
+    .split-resizer.dragging {
+      background-color: #c7d2fe;
+    }
+
+    .split-resizer:hover::after,
+    .split-resizer.dragging::after {
+      background-color: #4f46e5;
+    }
+
     .pane-right {
       display: none;
-      border-left: 2px solid #d1d5db;
+      flex: 1 1 auto;
+    }
+
+    .workspace.split .split-resizer {
+      display: flex;
     }
 
     .workspace.split .pane-right {
       display: block;
+    }
+
+    /* リサイズ中にiframeへマウスイベントが吸われるのを防ぐ */
+    .workspace.resizing iframe {
+      pointer-events: none;
     }
 
     .pane iframe {
@@ -209,6 +255,30 @@
       letter-spacing: 0.05em;
     }
 
+    .drawer-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ② 選択中の画面だけをリロードするボタン */
+    .btn-pane-reload {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      color: #374151;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .btn-pane-reload:hover {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
     .btn-drawer-close {
       background: transparent;
       border: none;
@@ -231,7 +301,7 @@
       letter-spacing: 0.04em;
     }
 
-    /* ① URL再入力（アドレスバー） */
+    /* URL再入力（アドレスバー） */
     .url-bar-section {
       display: flex;
       flex-direction: column;
@@ -275,7 +345,7 @@
       background: #374151;
     }
 
-    /* ③ 2画面分割コントロール */
+    /* 2画面分割コントロール ＋ ③ 左右入れ替えボタン */
     .split-section {
       display: flex;
       flex-direction: column;
@@ -289,6 +359,33 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
+    }
+
+    .split-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-split-swap {
+      display: none;
+      background: #f3f4f6;
+      color: #1f2937;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .btn-split-swap.show {
+      display: inline-block;
+    }
+
+    .btn-split-swap:hover {
+      background: #e5e7eb;
     }
 
     .btn-split-toggle {
@@ -392,7 +489,6 @@
       background-color: #334155;
     }
 
-    /* 各ボタンの色分け */
     .btn-box {
       background-color: #0f766e;
     }
@@ -581,10 +677,14 @@
     <aside id="side-drawer" class="side-drawer">
       <div class="drawer-header">
         <span class="drawer-title">MENU</span>
-        <button id="btn-drawer-close" class="btn-drawer-close" type="button">&times;</button>
+        <div class="drawer-header-actions">
+          <!-- ② 選択中の画面だけをリロードするボタン -->
+          <button id="btn-pane-reload" class="btn-pane-reload" type="button" title="選択中の画面を再読込">&#8635; 更新</button>
+          <button id="btn-drawer-close" class="btn-drawer-close" type="button">&times;</button>
+        </div>
       </div>
 
-      <!-- ① URL再入力（アドレスバー） -->
+      <!-- URL再入力（アドレスバー） -->
       <div class="url-bar-section">
         <div class="sec-label">url</div>
         <div class="url-bar-row">
@@ -593,11 +693,14 @@
         </div>
       </div>
 
-      <!-- ③ 2画面分割（split） -->
+      <!-- 2画面分割（split）＋ ③ 左右入れ替え（⇄） -->
       <div class="split-section">
         <div class="split-top-row">
           <span class="sec-label">split</span>
-          <button id="btn-split-toggle" class="btn-split-toggle" type="button">2分割 OFF</button>
+          <div class="split-btn-group">
+            <button id="btn-split-swap" class="btn-split-swap" type="button" title="左右の画面を入れ替え">&#8646;</button>
+            <button id="btn-split-toggle" class="btn-split-toggle" type="button">2分割 OFF</button>
+          </div>
         </div>
         <div id="target-pane-switch" class="target-pane-switch">
           <button id="tab-pane-left" class="pane-tab active" type="button">左画面を操作</button>
@@ -646,7 +749,7 @@
     </aside>
   </div>
 
-  <!-- メイン表示枠（1画面 ／ 2画面分割対応 ＋ 各画面ごとのエラーオーバーレイ） -->
+  <!-- メイン表示枠（1画面 ／ 2画面分割 ＋ ① ドラッグ仕切りバー ＋ 各画面のエラーオーバーレイ） -->
   <div id="workspace" class="workspace">
     <div id="pane-left" class="pane pane-left">
       <iframe id="tester-iframe"></iframe>
@@ -662,6 +765,9 @@
         </div>
       </div>
     </div>
+
+    <!-- ① ドラッグで幅を変えられる仕切りバー（ダブルクリックで50:50リセット） -->
+    <div id="split-resizer" class="split-resizer" title="ドラッグで幅調整／ダブルクリックで中央に戻す"></div>
 
     <div id="pane-right" class="pane pane-right">
       <iframe id="tester-iframe-right"></iframe>
@@ -716,6 +822,10 @@
       // HTML要素の取得
       // ========================================
       const workspace = document.getElementById("workspace");
+      const paneLeft = document.getElementById("pane-left");
+      const paneRight = document.getElementById("pane-right");
+      const splitResizer = document.getElementById("split-resizer");
+
       const iframeLeft = document.getElementById("tester-iframe");
       const iframeRight = document.getElementById("tester-iframe-right");
 
@@ -734,11 +844,13 @@
       const sideDrawer = document.getElementById("side-drawer");
       const drawerBackdrop = document.getElementById("drawer-backdrop");
       const drawerCloseBtn = document.getElementById("btn-drawer-close");
+      const paneReloadBtn = document.getElementById("btn-pane-reload");
 
       const directUrlInput = document.getElementById("direct-url-input");
       const directUrlGoBtn = document.getElementById("btn-direct-url-go");
 
       const splitToggleBtn = document.getElementById("btn-split-toggle");
+      const splitSwapBtn = document.getElementById("btn-split-swap");
       const targetPaneSwitch = document.getElementById("target-pane-switch");
       const tabPaneLeft = document.getElementById("tab-pane-left");
       const tabPaneRight = document.getElementById("tab-pane-right");
@@ -784,7 +896,6 @@
         return u;
       }
 
-      // 第1段階：URL構文チェック（ドットなし等の明らかな打ち間違いを0秒で弾く）
       function isSyntacticallyValidUrl(urlStr) {
         try {
           const parsed = new URL(urlStr);
@@ -800,7 +911,6 @@
         }
       }
 
-      // frame-ancestors ディレクティブが埋め込みを禁止しているか判定
       function isBlockedByCspFrameAncestors(cspValue) {
         if (!cspValue) return false;
         const directives = cspValue.toLowerCase().split(";");
@@ -808,7 +918,6 @@
           const dir = rawDir.trim();
           if (dir.startsWith("frame-ancestors")) {
             const rest = dir.slice("frame-ancestors".length).trim();
-            // * や https: のみの全体許可があればOK、'none' や 'self' や特定ドメイン指定なら外部iframe不可
             if (rest === "*" || rest === "https:" || rest.includes(" *")) {
               return false;
             }
@@ -818,13 +927,11 @@
         return false;
       }
 
-      // 第2＆第3段階：DNS/接続確認 ＋ HTTPステータス(404等) ＆ X-Frame-Options/CSP埋め込み拒否検査
       async function inspectTargetUrl(urlStr) {
         if (!isSyntacticallyValidUrl(urlStr)) {
           return { ok: false, reason: "not_found" };
         }
 
-        // ① まず直接の no-cors fetch で存在しないドメイン（DNSエラー）を高速検知
         const directCtrl = new AbortController();
         const directTimer = setTimeout(() => directCtrl.abort(), 5000);
         try {
@@ -842,7 +949,6 @@
           }
         }
 
-        // ② 次にヘッダー＆ステータス検査APIで「404ページ」や「X-Frame-Options: DENY（x.gd/naiyo等で真っ白になる原因）」を検知
         const apiCtrl = new AbortController();
         const apiTimer = setTimeout(() => apiCtrl.abort(), 5000);
         try {
@@ -867,7 +973,6 @@
           }
         } catch (e) {
           clearTimeout(apiTimer);
-          // 検査APIがレート制限やフィルタで繋がらない場合は誤ブロックせず通す
         }
 
         return { ok: true };
@@ -908,15 +1013,20 @@
       drawerBackdrop.addEventListener("click", closeDrawer);
 
       // ========================================
-      // 画面状態（左右URL・エラー状態・分割モード）の管理
+      // 画面状態（左右URL・比率・分割モード）の管理
       // ========================================
       let leftUrl = "";
       let rightUrl = "";
+      let leftApplyProxy = true;
+      let rightApplyProxy = false;
       let leftHasError = false;
       let rightHasError = false;
+      let leftErrorReason = "not_found";
+      let rightErrorReason = "not_found";
       let leftNavSeq = 0;
       let rightNavSeq = 0;
       let isSplit = false;
+      let splitRatio = 50; // 左画面の幅パーセント（15〜85%）
       let activePane = "left";
 
       let initialRawUrl = "";
@@ -930,7 +1040,52 @@
         initialRawUrl = (inputUrl === null || inputUrl.trim() === "") ? INIT_URL : inputUrl.trim();
       }
 
-      // メニュー表示対象URLかどうかの判定関数
+      function applySplitRatio() {
+        if (isSplit) {
+          paneLeft.style.flex = `0 0 calc(${splitRatio}% - 4px)`;
+          paneRight.style.flex = `0 0 calc(${100 - splitRatio}% - 4px)`;
+        } else {
+          paneLeft.style.flex = "1 1 auto";
+          paneRight.style.flex = "1 1 auto";
+        }
+      }
+
+      // ① 仕切りバーのドラッグリサイズ（マウス＆タッチ両対応・ダブルクリックで50:50復帰）
+      let isResizing = false;
+
+      splitResizer.addEventListener("pointerdown", (e) => {
+        if (!isSplit) return;
+        isResizing = true;
+        splitResizer.classList.add("dragging");
+        workspace.classList.add("resizing");
+        splitResizer.setPointerCapture(e.pointerId);
+      });
+
+      splitResizer.addEventListener("pointermove", (e) => {
+        if (!isResizing) return;
+        const rect = workspace.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        let pct = ((e.clientX - rect.left) / rect.width) * 100;
+        if (pct < 15) pct = 15;
+        if (pct > 85) pct = 85;
+        splitRatio = pct;
+        applySplitRatio();
+      });
+
+      function endResize() {
+        if (!isResizing) return;
+        isResizing = false;
+        splitResizer.classList.remove("dragging");
+        workspace.classList.remove("resizing");
+      }
+
+      splitResizer.addEventListener("pointerup", endResize);
+      splitResizer.addEventListener("pointercancel", endResize);
+      splitResizer.addEventListener("dblclick", () => {
+        splitRatio = 50;
+        applySplitRatio();
+      });
+
       function isMenuAllowedUrl(url) {
         if (!url) return false;
         return (
@@ -982,19 +1137,24 @@
         }
       }
 
-      function showPaneError(pane, badUrl, reason) {
-        const msgHtml = reason === "frame_blocked"
+      function getErrorMsgHtml(reason) {
+        return reason === "frame_blocked"
           ? "今開こうとしたURLは、存在しないかサイト側のガードでこの枠の中には表示できないみたいだぞ！<br>スペルミスがないか確認するか、別のURLを試してみてくれ！"
           : "今開こうとしたURLは、この世に存在しないか接続できないみたいだぞ！<br>スペルミスしてないかもう一回確認してみてくれ！";
+      }
 
+      function showPaneError(pane, badUrl, reason) {
+        const msgHtml = getErrorMsgHtml(reason);
         if (pane === "right") {
           rightHasError = true;
+          rightErrorReason = reason;
           errorMsgRight.innerHTML = msgHtml;
           errorUrlRight.textContent = badUrl;
           errorRight.classList.add("show");
           iframeRight.src = "about:blank";
         } else {
           leftHasError = true;
+          leftErrorReason = reason;
           errorMsgLeft.innerHTML = msgHtml;
           errorUrlLeft.textContent = badUrl;
           errorLeft.classList.add("show");
@@ -1022,12 +1182,13 @@
       tabPaneLeft.addEventListener("click", () => setActivePane("left"));
       tabPaneRight.addEventListener("click", () => setActivePane("right"));
 
-      // ③ 2画面分割のON/OFF切り替え
+      // 2画面分割のON/OFF切り替え
       splitToggleBtn.addEventListener("click", () => {
         isSplit = !isSplit;
         workspace.classList.toggle("split", isSplit);
         splitToggleBtn.classList.toggle("active", isSplit);
         splitToggleBtn.textContent = isSplit ? "2分割 ON" : "2分割 OFF";
+        splitSwapBtn.classList.toggle("show", isSplit);
         targetPaneSwitch.classList.toggle("show", isSplit);
 
         if (isSplit) {
@@ -1038,10 +1199,59 @@
         } else {
           setActivePane("left");
         }
+        applySplitRatio();
         updateShortcutVisibility();
       });
 
-      // 指定した画面（left / right）へ移動し、存在しないURLやiframe拒否URLならエラー画面を出す
+      // ③ 左右の画面をワンクリックで入れ替え（⇄）
+      splitSwapBtn.addEventListener("click", () => {
+        if (!isSplit) return;
+
+        // 進行中の非同期チェックを無効化
+        ++leftNavSeq;
+        ++rightNavSeq;
+
+        // 状態変数をすべてスワップ
+        [leftUrl, rightUrl] = [rightUrl, leftUrl];
+        [leftApplyProxy, rightApplyProxy] = [rightApplyProxy, leftApplyProxy];
+        [leftHasError, rightHasError] = [rightHasError, leftHasError];
+        [leftErrorReason, rightErrorReason] = [rightErrorReason, leftErrorReason];
+
+        // 左画面の反映
+        if (leftHasError) {
+          errorMsgLeft.innerHTML = getErrorMsgHtml(leftErrorReason);
+          errorUrlLeft.textContent = leftUrl;
+          errorLeft.classList.add("show");
+          iframeLeft.src = "about:blank";
+        } else {
+          errorLeft.classList.remove("show");
+          iframeLeft.src = leftApplyProxy ? buildFinalUrl(leftUrl) : leftUrl;
+        }
+
+        // 右画面の反映
+        if (rightHasError) {
+          errorMsgRight.innerHTML = getErrorMsgHtml(rightErrorReason);
+          errorUrlRight.textContent = rightUrl;
+          errorRight.classList.add("show");
+          iframeRight.src = "about:blank";
+        } else {
+          errorRight.classList.remove("show");
+          iframeRight.src = rightApplyProxy ? buildFinalUrl(rightUrl) : rightUrl;
+        }
+
+        updateShortcutVisibility();
+      });
+
+      // ② 選択中の画面だけをリロード（↻ 更新）
+      paneReloadBtn.addEventListener("click", () => {
+        const target = (isSplit && activePane === "right") ? "right" : "left";
+        const urlToReload = target === "right" ? rightUrl : leftUrl;
+        const proxyFlag = target === "right" ? rightApplyProxy : leftApplyProxy;
+        if (!urlToReload) return;
+        navigatePane(target, urlToReload, proxyFlag);
+      });
+
+      // 指定した画面（left / right）へ移動
       async function navigatePane(pane, rawUrl, applyProxy = false) {
         const normalized = normalizeUrl(rawUrl);
         const seq = pane === "right" ? ++rightNavSeq : ++leftNavSeq;
@@ -1049,12 +1259,13 @@
         hidePaneError(pane);
         if (pane === "right") {
           rightUrl = normalized;
+          rightApplyProxy = applyProxy;
         } else {
           leftUrl = normalized;
+          leftApplyProxy = applyProxy;
         }
         closeDrawer();
 
-        // まずは形式チェック（ドットなし等は即エラー画面へ）
         if (!isSyntacticallyValidUrl(normalized)) {
           showPaneError(pane, rawUrl, "not_found");
           return;
@@ -1069,8 +1280,7 @@
           iframeLeft.src = finalSrc;
         }
 
-        // 自作ツール以外かつプロキシ未使用時は、404およびX-Frame-Options拒否まで徹底検査
-        if (!isMenuAllowedUrl(normalized) && !useProxy) {
+        if (!isMenuAllowedUrl(normalized) && !(applyProxy && useProxy)) {
           const check = await inspectTargetUrl(normalized);
           const currentSeq = pane === "right" ? rightNavSeq : leftNavSeq;
           if (!check.ok && seq === currentSeq) {
@@ -1079,13 +1289,11 @@
         }
       }
 
-      // 現在選択中の画面（1画面なら左、2分割なら選択中の左右）に開く
       function openTargetPage(rawUrl, applyProxy = false) {
         const target = (isSplit && activePane === "right") ? "right" : "left";
         navigatePane(target, rawUrl, applyProxy);
       }
 
-      // エラー画面の「気を取り直して戻る」ボタン
       errorBackLeft.addEventListener("click", () => {
         navigatePane("left", INIT_URL, true);
       });
@@ -1093,7 +1301,6 @@
         navigatePane("right", BOX_URL, false);
       });
 
-      // ① アドレスバーから直接URLを開く処理
       function goDirectUrl() {
         const raw = directUrlInput.value.trim();
         if (!raw) return;
@@ -1104,7 +1311,7 @@
       directUrlGoBtn.addEventListener("click", goDirectUrl);
       directUrlInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") goDirectUrl();
-      } );
+      });
 
       // ========================================
       // ワンクリックURL（lnk）の読み書き・描画
@@ -1214,6 +1421,6 @@
       navigatePane("left", initialRawUrl, true);
     });
   </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66aaa852cc65eac',t:'MTc5NjcyMTMzMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66aaa852cc65eac',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
