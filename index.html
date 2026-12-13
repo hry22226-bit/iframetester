@@ -870,13 +870,13 @@
       // ========================================
       // 基本設定（固定URL・初期ブックマーク）
       // ========================================
-      const PROXY_BASE = "https://hry-server-jr8j.onrender.com/";
-      const INIT_URL = "https://iframetester.knj48.deno.net";
-      const MSG_URL = "https://hry-chat.onrender.com";            // msgのURL
-      const BOX_URL = "https://hry22226-bit.github.io/hry-box/";  // boxのURL
-      const TYP_URL = "https://hry22226-bit.github.io/hry-typ/";  // typのURL
-      const DRP_URL = "https://hry-drop.onrender.com";            // drpのURL
-      const COD_URL = "https://hry22226-bit.github.io/hry-cod/";  // codのURL
+      const PROXY_BASE = "https://hry-server-jr8j.onrender.com";
+      const INIT_URL = "https://deno.net";
+      const MSG_URL = "https://onrender.com";            // msgのURL
+      const BOX_URL = "https://github.io";  // boxのURL
+      const TYP_URL = "https://github.io";  // typのURL
+      const DRP_URL = "https://onrender.com";            // drpのURL
+      const COD_URL = "https://github.io";  // codのURL
 
       const STORAGE_KEY = "hry_quick_links_v1";
       const DEFAULT_LINKS = [];
@@ -952,7 +952,7 @@
         const apiCtrl = new AbortController();
         const apiTimer = setTimeout(() => apiCtrl.abort(), 5000);
         try {
-          const apiUrl = "https://api.microlink.io/?url=" + encodeURIComponent(urlStr);
+          const apiUrl = "https://microlink.io" + encodeURIComponent(urlStr);
           const res = await fetch(apiUrl, { signal: apiCtrl.signal });
           clearTimeout(apiTimer);
 
@@ -978,22 +978,14 @@
         return { ok: true };
       }
 
-      function encodeBase64(str) {
-        const bytes = new TextEncoder().encode(str);
-        let binary = "";
-        for (const byte of bytes) {
-          binary += String.fromCharCode(byte);
-        }
-        return btoa(binary);
-      }
-
       function buildFinalUrl(rawUrl) {
         const normalized = normalizeUrl(rawUrl);
         if (useProxy) {
-          return PROXY_BASE + encodeBase64(normalized);
+          return PROXY_BASE + encodeURIComponent(normalized);
         }
         return normalized;
       }
+
 
       // ========================================
       // ドロワー（左端メニュー）の開閉制御
