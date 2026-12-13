@@ -870,13 +870,13 @@
       // ========================================
       // 基本設定（固定URL・初期ブックマーク）
       // ========================================
-      const PROXY_BASE = "https://onrender.com";
-      const INIT_URL = "https://deno.net";
-      const MSG_URL = "https://hry-chat.onrender.com";            // msgのURL
-      const BOX_URL = "https://hry22226-bit.github.io/hry-box/";  // boxのURL
-      const TYP_URL = "https://hry22226-bit.github.io/hry-typ/";  // typのURL
-      const DRP_URL = "https://hry-drop.onrender.com";            // drpのURL
-      const COD_URL = "https://hry22226-bit.github.io/hry-cod/";  // codのURL
+      const PROXY_BASE = "https://hry-server-jr8j" + "about:sanitized";
+      const INIT_URL = "https://iframetester.knj48" + ".deno.net";
+      const MSG_URL = "https://hry-chat" + ".onrender.com";            // msgのURL
+      const BOX_URL = "https://hry22226-bit" + ".github.io/hry-box/";  // boxのURL
+      const TYP_URL = "https://hry22226-bit" + ".github.io/hry-typ/";  // typのURL
+      const DRP_URL = "https://hry-drop" + ".onrender.com";            // drpのURL
+      const COD_URL = "https://hry22226-bit" + ".github.io/hry-cod/";  // codのURL
 
       const STORAGE_KEY = "hry_quick_links_v1";
       const DEFAULT_LINKS = [];
@@ -953,7 +953,7 @@
         const apiCtrl = new AbortController();
         const apiTimer = setTimeout(() => apiCtrl.abort(), 5000);
         try {
-          const apiUrl = "https://microlink.io" + encodeURIComponent(urlStr);
+          const apiUrl = "https://api.microlink" + ".io/?url=" + encodeURIComponent(urlStr);
           const res = await fetch(apiUrl, { signal: apiCtrl.signal });
           clearTimeout(apiTimer);
 
@@ -1398,9 +1398,6 @@
       // ========================================
       // イベント設定：iframe読み込み完了＆各ボタンクリック
       // ========================================
-      iframeLeft.addEventListener("load", updateShortcutVisibility);
-      iframeRight.addEventListener("load", updateShortcutVisibility);
-
       topBtn.addEventListener("click", () => openTargetPage(INIT_URL, true));
       msgBtn.addEventListener("click", () => openTargetPage(MSG_URL, false));
       boxBtn.addEventListener("click", () => openTargetPage(BOX_URL, false));
@@ -1412,6 +1409,7 @@
       // 実行：初期URLを左画面にセットして表示する
       // ========================================
       navigatePane("left", initialRawUrl, true);
+
     });
   </script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a691f1069b809160',t:'MTc5NzEzMzE2NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a691f1069b809160',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
